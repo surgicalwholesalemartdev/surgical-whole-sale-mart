@@ -89,43 +89,6 @@ The website focuses on responsive design, intuitive navigation, product accessib
 
 ---
 
-## 🛠 Tech Stack
-
-**Frontend Technologies:**
-
-<p>
-  <a href="https://developer.mozilla.org/en-US/docs/Web/HTML" target="_blank">
-    <img src="https://skillicons.dev/icons?i=html" alt="HTML5" title="HTML5" height="50" />
-  </a>
-  <a href="https://developer.mozilla.org/en-US/docs/Web/CSS" target="_blank">
-    <img src="https://skillicons.dev/icons?i=css" alt="CSS3" title="CSS3" height="50" />
-  </a>
-  <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript" target="_blank">
-    <img src="https://skillicons.dev/icons?i=js" alt="JavaScript" title="JavaScript" height="50" />
-  </a>
-</p>
-
-**Development & Version Control:**
-
-<p>
-  <a href="https://git-scm.com/" target="_blank">
-    <img src="https://skillicons.dev/icons?i=git" alt="Git" title="Git" height="50" />
-  </a>
-  <a href="https://github.com/" target="_blank">
-    <img src="https://skillicons.dev/icons?i=github" alt="GitHub" title="GitHub" height="50" />
-  </a>
-</p>
-
-**Hosting & Deployment:**
-
-<p>
-  <a href="https://vercel.com/" target="_blank">
-    <img src="https://skillicons.dev/icons?i=vercel" alt="Vercel" title="Vercel" height="50" />
-  </a>
-</p>
-
----
-
 ## 🎨 Design & Development
 
 🔹 Modern corporate healthcare-focused visual identity.
