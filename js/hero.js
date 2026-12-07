@@ -7,7 +7,7 @@
 	var bannerSlides = Array.from(heroBanners.querySelectorAll('.carousel-item'));
 	var currentBanner = bannerSlides.find(function (slide) { return slide.classList.contains('active'); });
 	if (!currentBanner || bannerSlides.length < 2) return;
-	var interval = 5000;
+	var interval = 2000;
 	var duration = 1000;
 	var easing = 'cubic-bezier(0.45, 0, 0.55, 1)';
 	var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -270,7 +270,7 @@
 	function scheduleBanner() {
 		clearTimeout(bannerTimer);
 		if (compact.matches && !document.hidden && !drag && !hero.matches(':focus-within')) {
-			bannerTimer = setTimeout(() => advanceBanner(1), 5000);
+			bannerTimer = setTimeout(() => advanceBanner(1), 2000);
 		}
 	}
 
@@ -284,6 +284,7 @@
 		const incoming = slides[active];
 		incoming.setAttribute('data-active', '');
 		incoming.inert = false;
+		scheduleBanner();
 		if (!reducedMotion.matches && incoming.animate) {
 			outgoing.setAttribute('data-outgoing', '');
 			const options = { duration: 1000, easing: 'cubic-bezier(0.45, 0, 0.55, 1)', fill: 'both' };
@@ -296,7 +297,6 @@
 			if (transition !== animations) return;
 			settleBanner();
 		}
-		scheduleBanner();
 	}
 
 	hero.addEventListener('pointerdown', event => {
