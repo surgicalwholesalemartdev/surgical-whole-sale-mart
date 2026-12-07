@@ -901,9 +901,15 @@
     }
     function replyFromCatalog(question) {
       const query = question.replace(/[?!.,]+$/g, '').trim();
-      if (/^(hi|hello|hey|good (morning|afternoon|evening))$/i.test(query)) {
+      if (/^(hi|hello|hey|how are you|good (morning|afternoon|evening))$/i.test(query)) {
         message('Hello! What product are you looking for? Try “ICU beds” or “surgical lights”.');
         log.scrollTop = log.scrollHeight;
+        return;
+      }
+      const phone = root.SWM_SITE_CONTACTS?.phone;
+      if (phone && /\b(?:phone|mobile|contact|conatc|telephone)\s+(?:number|no)\b/i.test(query)) {
+        showLinks(`You can call Surgical Wholesale Mart at ${phone}.`,
+          [[`Call ${phone}`, 'tel:' + phone.replace(/[^+\d]/g, '')], ['Contact us', 'contact.html']]);
         return;
       }
       if (/^(contact( us)?|phone( number)?|email|whatsapp|quote|quotation)$/i.test(query)) {
