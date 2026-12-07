@@ -779,7 +779,6 @@
     });
   }
   function initAssistant() {
-    const staticHost = location.hostname === 'surgicalwholesalemartdev.github.io';
     if ($('.swm-assistant-toggle')) return;
     const toggle = document.createElement('button');
     toggle.type = 'button';
@@ -810,10 +809,14 @@
         <div class="assistant-intro">
           <div class="assistant-intro-copy">
             <h3>How can we help?</h3>
-            <p>${staticHost ? 'Search our catalog by product name, model number, or category.' : 'Ask about Surgical Wholesale Mart, explore our products, or ask a general question.'}</p>
+            <p>Find products or ask about Surgical Wholesale Mart.</p>
             <a href="contact.html">Contact Us <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 5h6v6m0-6-8 8m7 0v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
           </div>
           <img src="assets/ai-assistant-robot.png" width="547" height="836" alt="">
+        </div>
+        <div class="assistant-ai-controls">
+          <button type="button" data-assistant-ai aria-pressed="false">Enable on-device AI</button>
+          <span role="status" data-assistant-ai-status>Catalog search is on. AI downloads about 46 MB the first time.</span>
         </div>
         <h3 class="assistant-category-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="2" width="8" height="8" rx="2"/><rect x="14" y="2" width="8" height="8" rx="2"/><rect x="2" y="14" width="8" height="8" rx="2"/><rect x="14" y="14" width="8" height="8" rx="2"/></svg>Explore by Category</h3>
         <nav class="assistant-chat-categories assistant-category-grid" aria-label="Browse product categories">
@@ -834,8 +837,11 @@
     const field = panel.querySelector('#assistant-chat-input');
     const form = field.form;
     const chatMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const pageProduct = byId(new URLSearchParams(location.search).get('id'));
-    const aiHistory = [];
+    const aiButton = panel.querySelector('[data-assistant-ai]');
+    const aiStatus = panel.querySelector('[data-assistant-ai-status]');
+    let worker;
+    let aiEnabled = false;
+    let requestId = 0;
     let aiRequest;
     const sendButton = form.querySelector('button[type="submit"]');
     const welcomeContent = log.childElementCount;
@@ -899,31 +905,36 @@
       log.appendChild(navigation);
       log.scrollTop = log.scrollHeight;
     }
-    function replyFromCatalog(question) {
+    function replyFromCatalog(question, ai = {}) {
       const query = question.replace(/[?!.,]+$/g, '').trim();
-      if (/^(hi|hello|hey|how are you|good (morning|afternoon|evening))$/i.test(query)) {
+      if (ai.intent === 'greeting' || /^(hi|hello|hey|how are you|good (morning|afternoon|evening))$/i.test(query)) {
         message('Hello! What product are you looking for? Try “ICU beds” or “surgical lights”.');
         log.scrollTop = log.scrollHeight;
         return;
       }
       const phone = root.SWM_SITE_CONTACTS?.phone;
-      if (phone && /\b(?:phone|mobile|contact|conatc|telephone)\s+(?:number|no)\b/i.test(query)) {
+      if (phone && (ai.intent === 'phone' || /\b(?:phone|mobile|contact|conatc|telephone)\s+(?:number|no)\b/i.test(query))) {
         showLinks(`You can call Surgical Wholesale Mart at ${phone}.`,
           [[`Call ${phone}`, 'tel:' + phone.replace(/[^+\d]/g, '')], ['Contact us', 'contact.html']]);
         return;
       }
-      if (/^(contact( us)?|phone( number)?|email|whatsapp|quote|quotation)$/i.test(query)) {
+      if (['contact', 'quote'].includes(ai.intent) || /^(contact( us)?|phone( number)?|email|whatsapp|quote|quotation)$/i.test(query)) {
         showLinks('Our team can help with prices, availability, and quotations.', [['Contact us', 'contact.html']]);
         return;
       }
-      if (/^(download )?catalog(u?e)?$/i.test(query)) {
+      if (ai.intent === 'locations') {
+        showLinks('Find our office addresses and experience centres on the Locations page.', [['View locations', 'locations.html']]);
+        return;
+      }
+      if (ai.intent === 'catalogue' || /^(download )?catalog(ue)?$/i.test(query)) {
         showLinks('Browse the online catalog or open the Dr. Smith catalogue PDF.',
           [['Browse products', 'products.html'], ['Dr. Smith catalogue', 'assets/downloads/dr-smith-catalogue.pdf']]);
         return;
       }
       const productQuery = query.replace(/^(do you (sell|have|stock|offer)|can i (buy|find|get)|show me|i(?: am|'m) looking for|i need)\s+/i, '');
       const { direct, related } = findProductMatches(productQuery);
-      const matches = direct.length ? direct : related;
+      const semantic = (ai.products || []).map(byId).filter(Boolean);
+      const matches = direct.length ? direct : semantic.length ? semantic : related;
       if (matches.length) {
         showLinks(direct.length ? 'I found these catalog matches.' : 'These related products may help.',
           matches.slice(0, 4).map(product => [product.name, link(product)]));
@@ -932,6 +943,55 @@
           [['Browse products', 'products.html'], ['Contact us', 'contact.html']]);
       }
     }
+    function requestAI(question, timeout) {
+      const currentWorker = worker;
+      const id = ++requestId;
+      return new Promise((resolve, reject) => {
+        const finish = (error, result) => {
+          clearTimeout(timer);
+          currentWorker.removeEventListener('message', onMessage);
+          currentWorker.removeEventListener('error', onError);
+          if (error) reject(error);
+          else resolve(result);
+        };
+        const onMessage = ({ data }) => {
+          if (data.id === id) finish(data.error && new Error('AI unavailable'), data);
+        };
+        const onError = () => finish(new Error('AI worker unavailable'));
+        const timer = setTimeout(onError, timeout);
+        currentWorker.addEventListener('message', onMessage);
+        currentWorker.addEventListener('error', onError);
+        currentWorker.postMessage({ id, question });
+      });
+    }
+    function disableAI(status) {
+      worker?.terminate();
+      worker = null;
+      aiEnabled = false;
+      aiButton.setAttribute('aria-pressed', 'false');
+      aiButton.textContent = 'Enable on-device AI';
+      aiStatus.textContent = status;
+    }
+    aiButton.addEventListener('click', async () => {
+      if (aiEnabled) {
+        disableAI('Catalog search is on.');
+        return;
+      }
+      aiButton.disabled = true;
+      aiStatus.textContent = 'Loading AI. Catalog search is available while you wait.';
+      try {
+        worker = new Worker(new URL('js/assistant-ai-worker.js?v=minilm-1', document.baseURI), { type: 'module' });
+        await requestAI(null, 180000);
+        aiEnabled = true;
+        aiButton.setAttribute('aria-pressed', 'true');
+        aiButton.textContent = 'Use catalog search only';
+        aiStatus.textContent = 'On-device AI is on. It helps find relevant products and company information.';
+      } catch {
+        disableAI('AI could not load. Catalog search is still available.');
+      } finally {
+        aiButton.disabled = false;
+      }
+    });
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (aiRequest) return;
@@ -939,63 +999,40 @@
       field.value = '';
       if (!question) return;
       message(question, true);
-      if (staticHost) {
+      if (!aiEnabled) {
         replyFromCatalog(question);
         return;
       }
       const pending = document.createElement('p');
       pending.className = 'assistant-message assistant-message-pending';
-      const status = document.createElement('span');
-      status.className = 'sr-only';
-      status.textContent = 'The assistant is preparing a reply.';
-      const dots = document.createElement('span');
-      dots.className = 'assistant-loading-dots';
-      dots.setAttribute('aria-hidden', 'true');
-      for (let index = 0; index < 4; index++) {
-        const dot = document.createElement('span');
-        dot.style.setProperty('--dot-delay', `${index * 120}ms`);
-        dots.appendChild(dot);
-      }
-      pending.append(status, dots);
+      pending.textContent = 'Finding a match…';
       log.appendChild(pending);
       log.scrollTop = log.scrollHeight;
-      const controller = new AbortController();
-      aiRequest = controller;
+      const request = {};
+      aiRequest = request;
       sendButton.disabled = true;
+      aiButton.disabled = true;
+      let result;
       try {
-        const response = await fetch('api/product-assistant', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({ question, history: pageProduct ? ['Current product: ' + pageProduct.name, ...aiHistory.slice(-5)] : aiHistory })
-        });
-        if (!response.ok) throw new Error('Assistant unavailable');
-        const { matches, answer } = await response.json();
-        if (controller.signal.aborted) return;
-        if (!Array.isArray(matches) || typeof answer !== 'string' || !answer.trim()) throw new Error('Invalid assistant response');
-        const links = [...new Map(matches.map(match => [match.href, [match.title, match.href]])).values()];
-        if (links.length) showLinks(answer, links);
-        else message(answer);
-        aiHistory.push(question + '\n' + answer.slice(0, 180));
-        if (aiHistory.length > 6) aiHistory.shift();
+        result = await requestAI(question, 12000);
       } catch {
-        if (!controller.signal.aborted) {
-          if (!field.value) field.value = question;
-          message('The assistant is temporarily unavailable. Your message is ready to resend.');
-        }
+        if (aiRequest === request) disableAI('AI could not answer. Catalog search is still available.');
       } finally {
         pending.remove();
-        if (aiRequest === controller) {
+        if (aiRequest === request) {
           aiRequest = null;
           sendButton.disabled = false;
-          log.scrollTop = log.scrollHeight;
+          aiButton.disabled = false;
+          replyFromCatalog(question, result);
         }
       }
     });
     function closeAssistant() {
-      aiRequest?.abort();
-      aiRequest = null;
-      aiHistory.length = 0;
+      if (aiRequest) {
+        disableAI('Catalog search is on.');
+        aiRequest = null;
+        aiButton.disabled = false;
+      }
       sendButton.disabled = false;
       finishReply?.();
       panel.hidden = true;
