@@ -2,6 +2,7 @@ const assets = new URL('../assets/assistant-ai/', import.meta.url);
 const examples = {
   greeting: ['Hello, nice to meet you', 'How is your day going?', 'How are you doing today?', 'Hi, how are things?'],
   phone: ['What number can I call to reach your company?', 'Give me your contact mobile number', 'I want to call your sales team', 'How do I reach you by telephone?', 'Give me a number to speak to someone'],
+  whatsapp: ['What is your WhatsApp number?', 'Can I message your sales team on WhatsApp?', 'Give me a WhatsApp chat link'],
   contact: ['How do I get in touch with your company?', 'What is your email address?', 'How can I contact your support team?'],
   locations: ['Where is your showroom?', 'Where are your branches and experience centres?', 'What is your office address?'],
   catalogue: ['Send me the PDF product catalogue', 'Where can I download the full product catalogue?'],

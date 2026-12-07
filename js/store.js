@@ -912,7 +912,14 @@
         log.scrollTop = log.scrollHeight;
         return;
       }
-      const phone = root.SWM_SITE_CONTACTS?.phone;
+      const { phone, whatsapp } = root.SWM_SITE_CONTACTS || {};
+      if (whatsapp && (ai.intent === 'whatsapp' || /\bwhats[\s-]*app\b/i.test(query))) {
+        const digits = whatsapp.replace(/\D/g, '');
+        const number = digits === phone?.replace(/\D/g, '') ? phone : '+' + digits;
+        showLinks(`You can message Surgical Wholesale Mart on WhatsApp at ${number}.`,
+          [['Open WhatsApp', 'https://wa.me/' + digits], ['Contact us', 'contact.html']]);
+        return;
+      }
       if (phone && (ai.intent === 'phone' || /\b(?:phone|mobile|contact|conatc|telephone)\s+(?:number|no)\b/i.test(query))) {
         showLinks(`You can call Surgical Wholesale Mart at ${phone}.`,
           [[`Call ${phone}`, 'tel:' + phone.replace(/[^+\d]/g, '')], ['Contact us', 'contact.html']]);
@@ -980,7 +987,7 @@
       aiButton.disabled = true;
       aiStatus.textContent = 'Loading AI. Catalog search is available while you wait.';
       try {
-        worker = new Worker(new URL('js/assistant-ai-worker.js?v=minilm-1', document.baseURI), { type: 'module' });
+        worker = new Worker(new URL('js/assistant-ai-worker.js?v=minilm-whatsapp', document.baseURI), { type: 'module' });
         await requestAI(null, 180000);
         aiEnabled = true;
         aiButton.setAttribute('aria-pressed', 'true');
