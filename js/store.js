@@ -905,14 +905,128 @@
       log.appendChild(navigation);
       log.scrollTop = log.scrollHeight;
     }
+    const assistantProcesses = [
+      [/\b(?:warranty|replacement claim)\b/i, [
+        'Check the written quotation or warranty for the model’s coverage and exclusions.',
+        'Open Support and select Warranty assistance. Include the model, order or serial reference, purchase date, and issue.',
+        'Review and send the draft by email or WhatsApp. The team will confirm eligibility and next steps.',
+      ], [['Warranty information', 'warranty.html'], ['Prepare a warranty request', 'support.html?subject=Warranty%20assistance#contact-form']]],
+      [/\b(?:return|refund|cancell?ation|cancel)\b/i, [
+        'Check the return or cancellation terms in your written quote or order.',
+        'Contact the team with your order reference, item, and reason. Ask for eligibility and instructions before sending equipment back.',
+      ], [['Sales terms', 'terms.html'], ['Contact the team', 'contact.html?subject=Return%20or%20cancellation#contact-form']]],
+      [/\b(?:dealers?(?:hip| access| account| pricing)?|distribut(?:or|orship)|franchise|gstin)\b/i, [
+        'For dealer access, enter your GSTIN, select a regional office, and choose what you need.',
+        'For distributor or franchise enquiries, enter your business name, work email, city, and state in the relevant form.',
+        'Prepare the enquiry and send the email draft. The team reviews your request and verifies GST registration for dealer access.',
+      ], [['Dealer and partner portal', 'dealer.html'], ['Request dealer access', 'dealer.html#dealer-access-form']]],
+      [/\b(?:book|arrange|schedule|request)\b.*\b(?:meeting|appointment|demo|demonstration|visit)\b|\b(?:meeting|appointment|live demo)\b/i, [
+        'Open the meeting request and choose a phone call, video meeting, or in-person visit.',
+        'Enter your preferred date, time window and time zone. For a visit, choose the location and mention any products you want to see.',
+        'Review and send the draft. Wait for the team to confirm the time and arrangements.',
+      ], [['Request a meeting or demo', 'meeting.html#contact-form'], ['See locations', 'locations.html']]],
+      [/\b(?:hospital (?:setup|planning|planner)|equipment (?:plan|checklist))\b/i, [
+        'Open the hospital planner and enter the planned bed count.',
+        'Select a department and catalog item, or enter a custom requirement. Add quantities and repeat for each department.',
+        'Download the checklist or open the quotation email draft and send it to the team.',
+      ], [['Hospital equipment planner', 'doctor.html#hospital-plan-form'], ['Turnkey projects', 'services.html']]],
+      [/\b(?:turnkey|modular ot|medical gas pipeline|mgps|bulk (?:orders?|buy|purchase|procurement|quotes?|rfq)|tender)\b/i, [
+        'List the required products or project scope. Include quantities, facility size, delivery locations, and your target timeline.',
+        'For an item list, open Bulk RFQ from Products and review the matches. For a project, use the requirements link on Turnkey Projects.',
+        'Send your requirements and ask the team to confirm the quote and any installation, commissioning or training scope.',
+      ], [['Bulk RFQ tools', 'products.html'], ['Turnkey projects', 'services.html'], ['Share requirements', 'contact.html?subject=Bulk%20or%20turnkey%20requirements#contact-form']]],
+      [/\b(?:track|tracking|order status|shipment status)\b/i, [
+        'Find your order, invoice, or quotation reference.',
+        'Contact the team with the reference and delivery city to request an update. The team can confirm the current status.',
+      ], [['Ask about an order', 'support.html?subject=Order%20status#contact-form']]],
+      [/\b(?:deliver(?:y|ies)|shipping|dispatch|pincode|postcode)\b/i, [
+        'Open Products and use the delivery pincode check for an initial coverage indication.',
+        'Share the item, quantity and full delivery destination with the team. Confirm freight charges, dispatch date, delivery timing, and any installation requirements in your quote.',
+      ], [['Check delivery coverage', 'products.html'], ['Confirm delivery details', 'contact.html?subject=Delivery%20details#contact-form']]],
+      [/\b(?:emi|financ(?:e|ing)|leasing|instalments|installments)\b/i, [
+        'Open Products and choose EMI / Finance for an estimate based on the amount, term and interest rate.',
+        'Share the products, expected order value and preferred term with the team. Confirm eligibility and written financing terms before committing.',
+      ], [['Open the financing tools', 'products.html'], ['Ask about financing', 'contact.html?subject=Equipment%20financing#contact-form']]],
+      [/\b(?:support|repairs?|maintenance|amc|cmc|spare parts?|installation|commissioning|training|service request|technical issue|not working)\b/i, [
+        'Open Support and choose the request type, such as installation, training, maintenance, or spare parts.',
+        'Enter the product model, order or serial reference, site location, and what help is needed.',
+        'Review and send the draft by email or WhatsApp. The team will confirm service scope and next steps.',
+      ], [['Prepare a support request', 'support.html#contact-form'], ['Warranty and service information', 'warranty.html']]],
+      [/\b(?:how (?:do|can) i (?:buy|order|pay|checkout|check out)|place (?:an|my) order|check\s?out|online payment)\b/i, [
+        'Browse Products, open an item, and add the required quantity to your cart.',
+        'Review quantities in the cart. Online checkout is currently pending.',
+        'Send your item list and delivery details to the team for a written quotation, then confirm payment and ordering directly with them.',
+      ], [['Browse products', 'products.html'], ['Review cart', 'cart.html'], ['Contact sales', 'contact.html#contact-form']]],
+      [/\b(?:export|print|download)\b.*\b(?:cart|basket|csv)\b|\b(?:cart|basket)\b.*\b(?:export|print|csv)\b/i, [
+        'Open View Cart and confirm the products and quantities.',
+        'Choose Export CSV to save the list or Print cart for a printable copy.',
+      ], [['Open your cart', 'cart.html']]],
+      [/\b(?:buyer profile|gst profile|saved address(?:es)?|address book)\b/i, [
+        'On Products, choose GST Profile to save your institutional and contact details for enquiries.',
+        'Use the account’s address book to add or update a delivery address. Saved details stay in this browser.',
+      ], [['Open buyer tools', 'products.html'], ['Contact us', 'contact.html']]],
+      [/\b(?:reorder|saved quote(?:s)?|previous quote(?:s)?)\b/i, [
+        'Open Products and choose Track & Reorder to see procurement lists saved in this browser.',
+        'Reorder from an available saved list, review the quantities in your cart, and confirm current pricing and availability with the team.',
+      ], [['Open procurement tools', 'products.html'], ['Review your cart', 'cart.html']]],
+      [/\b(?:save (?:a |my )?products?|saved (?:items|products)|compare|comparison|spec(?:ification)? sheet)\b/i, [
+        'Open Products and use Save to keep a shortlist, or select Compare on the product cards.',
+        'Open the product detail page for available specifications and the spec-sheet download. Ask the team to confirm the exact configuration for your quote.',
+      ], [['Browse products', 'products.html'], ['View saved products', 'products.html?saved=1']]],
+      [/\b(?:choose|find|search|browse)\b.*\b(?:products?|catalog(?:ue)?)\b/i, [
+        'Open Products or Search and enter a product name, model, or keyword.',
+        'Use the catalog filters to narrow by category or department, then open the item to see its details.',
+      ], [['Search products', 'search.html'], ['Browse products', 'products.html']]],
+    ];
+    function showProcess(steps, links) {
+      showLinks(steps.map((step, index) => `${index + 1}. ${step}`).join('\n'), links);
+    }
     function replyFromCatalog(question, ai = {}) {
       const query = question.replace(/[?!.,]+$/g, '').trim();
+      const process = assistantProcesses.find(([pattern]) => pattern.test(query));
+      if (process) {
+        showProcess(process[1], process[2]);
+        return;
+      }
       if (ai.intent === 'greeting' || /^(hi|hello|hey|how are you|good (morning|afternoon|evening))$/i.test(query)) {
         message('Hello! What product are you looking for? Try “ICU beds” or “surgical lights”.');
         log.scrollTop = log.scrollHeight;
         return;
       }
-      const { phone, whatsapp } = root.SWM_SITE_CONTACTS || {};
+      const { phone, whatsapp, email, locations = [] } = root.SWM_SITE_CONTACTS || {};
+      if (ai.intent === 'quote' || /\b(?:quot(?:e|es|ation|ations)|rfq)\b/i.test(query)) {
+        const subject = encodeURIComponent('Product quotation enquiry — Surgical Wholesale Mart');
+        const body = encodeURIComponent('Hello, please send me a quotation.\n\nProduct names or model numbers:\nQuantities:\nDelivery city and postcode:\nInstallation or other requirements:\nName and organisation:\nContact details:');
+        const channels = [];
+        if (email) channels.push(['Email a quote request', `mailto:${email}?subject=${subject}&body=${body}`]);
+        if (whatsapp) channels.push(['Request a quote on WhatsApp', `https://wa.me/${whatsapp.replace(/\D/g, '')}?text=${body}`]);
+        showProcess([
+          'List the product names or model numbers, quantities, and your delivery city and postcode.',
+          'Add any installation needs and your contact details.',
+          'Open a draft below, fill it in, and send it to our team.',
+        ], [...channels, ['Bulk and project enquiries', 'services.html']]);
+        return;
+      }
+      if (email && /\b(?:e[\s-]?mail|mail address)\b/i.test(query)) {
+        showLinks(`You can email our enquiries team at ${email}.`,
+          [[`Email ${email}`, 'mailto:' + email], ['Contact us', 'contact.html']]);
+        return;
+      }
+      if (ai.intent === 'locations' || /\b(?:showrooms?|experience cent(?:res?|ers?)|branches|locations?|located|address|visit (?:you|your))\b/i.test(query)) {
+        const words = ' ' + root.SWM_SHOP_CORE.normalize(query) + ' ';
+        const branch = locations.find(location => location.name.split(',').some(part => {
+          const name = root.SWM_SHOP_CORE.normalize(part);
+          return name && words.includes(' ' + name + ' ');
+        })) || locations.find(location => location.id === 'kapashera');
+        const links = [['See all locations', 'locations.html']];
+        if (branch?.address) {
+          links.unshift([`View ${branch.name} details`, 'locations.html#location-' + encodeURIComponent(branch.id)]);
+          showLinks(`${branch.name}: ${branch.address} Please confirm opening hours with the branch before visiting.`, links);
+        } else {
+          showLinks('Find our published addresses and experience centres on the Locations page.', links);
+        }
+        return;
+      }
       if (whatsapp && (ai.intent === 'whatsapp' || /\bwhats[\s-]*app\b/i.test(query))) {
         const digits = whatsapp.replace(/\D/g, '');
         const number = digits === phone?.replace(/\D/g, '') ? phone : '+' + digits;
@@ -925,12 +1039,11 @@
           [[`Call ${phone}`, 'tel:' + phone.replace(/[^+\d]/g, '')], ['Contact us', 'contact.html']]);
         return;
       }
-      if (['contact', 'quote'].includes(ai.intent) || /^(contact( us)?|phone( number)?|email|whatsapp|quote|quotation)$/i.test(query)) {
-        showLinks('Our team can help with prices, availability, and quotations.', [['Contact us', 'contact.html']]);
-        return;
-      }
-      if (ai.intent === 'locations') {
-        showLinks('Find our office addresses and experience centres on the Locations page.', [['View locations', 'locations.html']]);
+      if (ai.intent === 'contact' || /^(contact( us)?|phone|whatsapp)$/i.test(query)) {
+        showProcess([
+          'Open the contact form and enter your contact details, a location if relevant, and your question.',
+          'Review your enquiry, then open and send the email or WhatsApp draft.',
+        ], [['Open the contact form', 'contact.html#contact-form']]);
         return;
       }
       if (ai.intent === 'catalogue' || /^(download )?catalog(ue)?$/i.test(query)) {
