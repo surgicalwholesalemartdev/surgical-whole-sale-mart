@@ -779,14 +779,15 @@
     });
   }
   function initAssistant() {
+    const staticHost = location.hostname === 'surgicalwholesalemartdev.github.io';
     if ($('.swm-assistant-toggle')) return;
     const toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = 'swm-assistant-toggle';
     toggle.setAttribute('aria-expanded', 'false');
     toggle.setAttribute('aria-controls', 'swm-assistant-panel');
-    toggle.setAttribute('aria-label', 'Open AI Procurement Assistant');
-    toggle.innerHTML = `<img src="assets/ai-assistant-robot.png" width="547" height="836" alt="AI Procurement Assistant">`;
+    toggle.setAttribute('aria-label', 'Open Product Assistant');
+    toggle.innerHTML = `<img src="assets/ai-assistant-robot.png" width="547" height="836" alt="">`;
     const panel = document.createElement('aside');
     panel.id = 'swm-assistant-panel';
     panel.className = 'swm-assistant-panel';
@@ -809,7 +810,7 @@
         <div class="assistant-intro">
           <div class="assistant-intro-copy">
             <h3>How can we help?</h3>
-            <p>Ask about Surgical Wholesale Mart, explore our products, or ask a general question.</p>
+            <p>${staticHost ? 'Search our catalog by product name, model number, or category.' : 'Ask about Surgical Wholesale Mart, explore our products, or ask a general question.'}</p>
             <a href="contact.html">Contact Us <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 5h6v6m0-6-8 8m7 0v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
           </div>
           <img src="assets/ai-assistant-robot.png" width="547" height="836" alt="">
@@ -898,6 +899,33 @@
       log.appendChild(navigation);
       log.scrollTop = log.scrollHeight;
     }
+    function replyFromCatalog(question) {
+      const query = question.replace(/[?!.,]+$/g, '').trim();
+      if (/^(hi|hello|hey|good (morning|afternoon|evening))$/i.test(query)) {
+        message('Hello! What product are you looking for? Try “ICU beds” or “surgical lights”.');
+        log.scrollTop = log.scrollHeight;
+        return;
+      }
+      if (/^(contact( us)?|phone( number)?|email|whatsapp|quote|quotation)$/i.test(query)) {
+        showLinks('Our team can help with prices, availability, and quotations.', [['Contact us', 'contact.html']]);
+        return;
+      }
+      if (/^(download )?catalog(u?e)?$/i.test(query)) {
+        showLinks('Browse the online catalog or open the Dr. Smith catalogue PDF.',
+          [['Browse products', 'products.html'], ['Dr. Smith catalogue', 'assets/downloads/dr-smith-catalogue.pdf']]);
+        return;
+      }
+      const productQuery = query.replace(/^(do you (sell|have|stock|offer)|can i (buy|find|get)|show me|i(?: am|'m) looking for|i need)\s+/i, '');
+      const { direct, related } = findProductMatches(productQuery);
+      const matches = direct.length ? direct : related;
+      if (matches.length) {
+        showLinks(direct.length ? 'I found these catalog matches.' : 'These related products may help.',
+          matches.slice(0, 4).map(product => [product.name, link(product)]));
+      } else {
+        showLinks('I couldn’t find a catalog match. Try a product name or model number, or contact our team.',
+          [['Browse products', 'products.html'], ['Contact us', 'contact.html']]);
+      }
+    }
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (aiRequest) return;
@@ -905,6 +933,10 @@
       field.value = '';
       if (!question) return;
       message(question, true);
+      if (staticHost) {
+        replyFromCatalog(question);
+        return;
+      }
       const pending = document.createElement('p');
       pending.className = 'assistant-message assistant-message-pending';
       const status = document.createElement('span');
