@@ -307,7 +307,7 @@ body.home-page:not([data-page="products"]) main>.home-b2b-hub{width:100%;max-wid
   }
   body[data-page="index"] .store-header .mobile-menu-lines i { background: #10284f !important; }
   body[data-page="index"] .store-header .brand { gap: 8px !important; }
-  body[data-page="index"] .store-header .brand-emblem { width: 26px !important; height: 26px !important; }
+  body[data-page="index"] .store-header .brand-emblem { width: clamp(28px, 9.75vw, 38px) !important; height: 26px !important; }
   body[data-page="index"] .store-header .brand-divider { height: 24px !important; }
   body[data-page="index"] .store-header .brand-wordmark {
     color: #102654 !important;

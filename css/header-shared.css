@@ -53,3 +53,6 @@ body .store-header.is-scrolled .header-main,body .store-header.is-scrolled .stor
     z-index: 131 !important;
   }
 }
+
+/* Define the white ribbon edge against a light header. */
+.store-header .brand-emblem img { filter: drop-shadow(0 0 1px rgb(16 40 79 / 40%)); }
