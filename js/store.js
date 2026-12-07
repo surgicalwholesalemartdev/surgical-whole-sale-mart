@@ -839,8 +839,12 @@
     const chatMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const aiButton = panel.querySelector('[data-assistant-ai]');
     const aiStatus = panel.querySelector('[data-assistant-ai-status]');
-    let worker;
+    let worker = null;
     let aiEnabled = false;
+    let aiRequested = false;
+    let retryTimer;
+    let retryDelay = 2000;
+    let cancelWorkerRequest;
     let requestId = 0;
     let aiRequest;
     const sendButton = form.querySelector('button[type="submit"]');
@@ -1071,6 +1075,7 @@
           clearTimeout(timer);
           currentWorker.removeEventListener('message', onMessage);
           currentWorker.removeEventListener('error', onError);
+          cancelWorkerRequest = null;
           if (error) reject(error);
           else resolve(result);
         };
@@ -1079,37 +1084,61 @@
         };
         const onError = () => finish(new Error('AI worker unavailable'));
         const timer = setTimeout(onError, timeout);
+        cancelWorkerRequest = onError;
         currentWorker.addEventListener('message', onMessage);
         currentWorker.addEventListener('error', onError);
-        currentWorker.postMessage({ id, question });
+        try {
+          currentWorker.postMessage({ id, question });
+        } catch (error) {
+          finish(error);
+        }
       });
     }
-    function disableAI(status) {
+    function stopAIWorker() {
+      cancelWorkerRequest?.();
       worker?.terminate();
       worker = null;
       aiEnabled = false;
-      aiButton.setAttribute('aria-pressed', 'false');
-      aiButton.textContent = 'Enable on-device AI';
-      aiStatus.textContent = status;
     }
-    aiButton.addEventListener('click', async () => {
-      if (aiEnabled) {
-        disableAI('Catalog search is on.');
-        return;
-      }
-      aiButton.disabled = true;
-      aiStatus.textContent = 'Loading AI. Catalog search is available while you wait.';
+    function retryAI() {
+      stopAIWorker();
+      aiStatus.textContent = 'AI is unavailable. Catalog search is on while AI retries in the background.';
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        loadAI(true);
+      }, retryDelay);
+      retryDelay = Math.min(retryDelay * 2, 60000);
+    }
+    async function loadAI(retrying = false) {
+      if (!aiRequested) return;
+      aiStatus.textContent = retrying
+        ? 'Retrying AI. Catalog search is available while you wait.'
+        : 'Loading AI. Catalog search is available while you wait.';
+      let loadingWorker = null;
       try {
-        worker = new Worker(new URL('js/assistant-ai-worker.js?v=minilm-whatsapp', document.baseURI), { type: 'module' });
+        loadingWorker = new Worker(new URL('js/assistant-ai-worker.js?v=minilm-whatsapp', document.baseURI), { type: 'module' });
+        worker = loadingWorker;
         await requestAI(null, 180000);
+        if (!aiRequested || worker !== loadingWorker) return;
         aiEnabled = true;
-        aiButton.setAttribute('aria-pressed', 'true');
-        aiButton.textContent = 'Use catalog search only';
+        retryDelay = 2000;
         aiStatus.textContent = 'On-device AI is on. It helps find relevant products and company information.';
       } catch {
-        disableAI('AI could not load. Catalog search is still available.');
-      } finally {
-        aiButton.disabled = false;
+        if (aiRequested && worker === loadingWorker) retryAI();
+      }
+    }
+    aiButton.addEventListener('click', () => {
+      aiRequested = !aiRequested;
+      aiButton.setAttribute('aria-pressed', String(aiRequested));
+      aiButton.textContent = aiRequested ? 'Use catalog search only' : 'Enable on-device AI';
+      if (aiRequested) {
+        retryDelay = 2000;
+        loadAI();
+      } else {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+        stopAIWorker();
+        aiStatus.textContent = 'Catalog search is on.';
       }
     });
     form.addEventListener('submit', async event => {
@@ -1136,7 +1165,7 @@
       try {
         result = await requestAI(question, 12000);
       } catch {
-        if (aiRequest === request) disableAI('AI could not answer. Catalog search is still available.');
+        if (aiRequest === request) retryAI();
       } finally {
         pending.remove();
         if (aiRequest === request) {
@@ -1149,8 +1178,8 @@
     });
     function closeAssistant() {
       if (aiRequest) {
-        disableAI('Catalog search is on.');
         aiRequest = null;
+        retryAI();
         aiButton.disabled = false;
       }
       sendButton.disabled = false;
